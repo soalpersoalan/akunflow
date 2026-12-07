@@ -1,0 +1,2626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOW ACCOUNT MANAGER</title>
+  <style>
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-sidebar: #0f172a;
+      --text-sidebar: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --info: #0284c7;
+      --info-bg: #e0f2fe;
+      --purple: #7c3aed;
+      --purple-bg: #ede9fe;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .app-layout { display: flex; min-height: 100vh; }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 265px;
+      background: var(--bg-sidebar);
+      color: var(--text-sidebar);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 100;
+      overflow-y: auto;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-icon {
+      width: 36px; height: 36px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800; font-size: 18px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .brand-title { color: #fff; font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+
+    .sidebar-status-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+
+    .clock-box {
+      display: flex; flex-direction: column;
+      margin-bottom: 8px; padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .clock-label { font-size: 11px; color: #94a3b8; }
+    .clock-time { color: #38bdf8; font-size: 15px; font-variant-numeric: tabular-nums; }
+    .clock-date { font-size: 11px; color: #cbd5e1; }
+
+    .vault-status-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+
+    .vault-badge {
+      font-size: 11px; font-weight: 600;
+      padding: 3px 7px; border-radius: 6px;
+    }
+    .vault-badge.locked { background: rgba(220, 38, 38, 0.22); color: #fca5a5; }
+    .vault-badge.unlocked { background: rgba(22, 163, 74, 0.25); color: #86efac; }
+    .vault-badge.unset { background: rgba(217, 119, 6, 0.25); color: #fde68a; }
+
+    .sidebar-nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+    .nav-divider {
+      font-size: 10px; font-weight: 700; color: #64748b;
+      margin: 10px 8px 4px; letter-spacing: 0.6px;
+    }
+
+    .nav-item {
+      background: transparent; border: none; color: var(--text-sidebar);
+      text-align: left; padding: 8px 12px; border-radius: 7px;
+      cursor: pointer; font-size: 13.5px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; font-weight: 600; }
+
+    .sidebar-warning {
+      margin-top: 14px;
+      background: rgba(217, 119, 6, 0.15);
+      border: 1px solid rgba(217, 119, 6, 0.35);
+      color: #fde68a; padding: 10px; border-radius: 8px; font-size: 11px;
+    }
+
+    /* MAIN AREA */
+    .main-wrapper {
+      flex: 1; margin-left: 265px;
+      display: flex; flex-direction: column; min-width: 0;
+    }
+
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .page-title { font-size: 18px; font-weight: 700; }
+
+    .db-pill {
+      background: var(--success-bg); color: #166534;
+      font-size: 11.5px; font-weight: 700;
+      padding: 4px 10px; border-radius: 20px;
+    }
+
+    .content-area {
+      padding: 20px 24px;
+      max-width: 1480px; width: 100%; margin: 0 auto;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* CARDS & BANNERS */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .form-card { max-width: 760px; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px; gap: 10px; flex-wrap: wrap;
+    }
+
+    .alert-banner {
+      padding: 12px 16px; border-radius: var(--radius);
+      margin-bottom: 16px; display: flex;
+      align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; font-size: 13px;
+    }
+    .alert-banner.warning { background: var(--warning-bg); border: 1px solid #fcd34d; color: #78350f; }
+    .alert-banner.danger { background: var(--danger-bg); border: 1px solid #fca5a5; color: #7f1d1d; }
+    .alert-banner.info { background: var(--info-bg); border: 1px solid #7dd3fc; color: #0c4a6e; }
+
+    /* RECOMMENDATION CARD */
+    .recommendation-card {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff; border-radius: var(--radius);
+      padding: 18px 20px; margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+
+    .rec-tag {
+      display: inline-block; background: rgba(255, 255, 255, 0.2);
+      font-size: 11px; font-weight: 700; padding: 3px 8px;
+      border-radius: 5px; margin-bottom: 6px; text-transform: uppercase;
+    }
+    .rec-email { font-size: 19px; font-weight: 700; word-break: break-all; }
+    .rec-meta { font-size: 13px; color: #dbeafe; margin-top: 2px; }
+    .rec-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; margin: 4px 0 2px; }
+    .stat-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    /* TOOLBAR & FORMS */
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 16px; justify-content: space-between;
+    }
+    .toolbar-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .search-group { flex: 1; min-width: 240px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+    .form-group.full-width, .form-actions.full-width { grid-column: 1 / -1; }
+    .form-group label { font-weight: 600; font-size: 13px; }
+
+    .form-control {
+      padding: 8px 11px; border: 1px solid #cbd5e1;
+      border-radius: 7px; font-size: 13.5px; width: 100%; background: #fff;
+    }
+    .form-control:focus {
+      outline: none; border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 600; font-size: 13px; cursor: pointer; margin: 8px 0;
+    }
+
+    /* BUTTONS */
+    .btn {
+      padding: 8px 14px; border-radius: 7px;
+      border: 1px solid transparent; font-weight: 600; font-size: 13px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-white { background: #fff; color: var(--primary); }
+    .btn-outline { background: #fff; border-color: #cbd5e1; color: var(--text-main); }
+    .btn-outline:hover:not(:disabled) { background: #f8fafc; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-xs {
+      padding: 3px 7px; font-size: 11px; border-radius: 5px;
+      cursor: pointer; border: 1px solid transparent; font-weight: 600;
+    }
+    .btn-xs.btn-outline { border-color: #cbd5e1; background: #fff; color: var(--text-main); }
+    .btn-xs.btn-primary { background: var(--primary); color: #fff; }
+    .btn-xs.btn-success { background: var(--success); color: #fff; }
+    .btn-xs.btn-warning { background: var(--warning); color: #fff; }
+    .btn-xs.btn-danger { background: var(--danger); color: #fff; }
+
+    .icon-btn {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 7px; cursor: pointer; font-size: 12.5px;
+    }
+    .icon-btn:hover { background: #f1f5f9; }
+
+    /* TABLE */
+    .table-responsive { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th, .data-table td {
+      padding: 10px 11px; border-bottom: 1px solid var(--border);
+      text-align: left; vertical-align: middle;
+    }
+    .data-table th {
+      background: #f8fafc; font-weight: 700; color: #475569; white-space: nowrap;
+    }
+    .data-table tr:hover { background: #f8fafc; }
+
+    .col-password {
+      background: #f1f5f9 !important;
+      border-left: 2px solid #cbd5e1;
+      min-width: 205px;
+    }
+
+    .password-cell-box {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; font-family: monospace; font-size: 13px;
+    }
+
+    .action-btn-group { display: flex; flex-wrap: wrap; gap: 4px; }
+
+    /* STATUS BADGES */
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 700; white-space: nowrap;
+    }
+    .status-SIAP_DIGUNAKAN { background: var(--success-bg); color: #166534; }
+    .status-SUDAH_DIGUNAKAN { background: var(--info-bg); color: #075985; }
+    .status-MENUNGGU_RESET { background: var(--warning-bg); color: #92400e; }
+    .status-MENUNGGU_VERIFIKASI { background: var(--purple-bg); color: #5b21b6; }
+    .status-KREDIT_HABIS { background: var(--danger-bg); color: #991b1b; }
+    .status-PERLU_PEMERIKSAAN { background: #fef9c3; color: #854d0e; }
+
+    .countdown-text {
+      display: block; font-size: 11.5px; font-weight: 700;
+      color: var(--warning); font-variant-numeric: tabular-nums;
+    }
+    .countdown-ready { color: var(--purple); }
+
+    .two-col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .stack-buttons { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; max-width: 340px; }
+    .text-muted { color: var(--text-muted); font-size: 12.5px; }
+
+    /* MODAL */
+    .modal {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 200; align-items: center; justify-content: center;
+      padding: 16px; overflow-y: auto;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff; border-radius: var(--radius);
+      width: 100%; max-width: 480px; padding: 20px;
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
+
+    /* TOAST */
+    .toast-container {
+      position: fixed; bottom: 20px; right: 20px; z-index: 300;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      background: #0f172a; color: #fff; padding: 10px 16px;
+      border-radius: 8px; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); max-width: 340px;
+    }
+    .toast.success { border-left: 4px solid var(--success); }
+    .toast.error { border-left: 4px solid var(--danger); }
+    .toast.warning { border-left: 4px solid var(--warning); }
+
+    /* RESPONSIVE */
+    .mobile-only { display: none; }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.45); z-index: 90;
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .main-wrapper { margin-left: 0; }
+      .mobile-only { display: inline-flex; }
+      .form-grid, .two-col-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="app-layout">
+    <!-- SIDEBAR NAVIGASI -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">F</div>
+          <div>
+            <h1 class="brand-title">FLOW MANAGER</h1>
+            <span class="brand-sub">100% Offline • IndexedDB</span>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" title="Tutup Menu">✕</button>
+      </div>
+
+      <!-- Widget Jam WIB & Status Brankas -->
+      <div class="sidebar-status-box">
+        <div class="clock-box">
+          <span class="clock-label">Waktu Patokan (Asia/Jakarta)</span>
+          <strong id="wibClock" class="clock-time">--:--:-- WIB</strong>
+          <small id="wibDate" class="clock-date">Memuat...</small>
+        </div>
+        <div class="vault-status-row">
+          <span id="sidebarVaultBadge" class="vault-badge locked">🔒 Terkunci</span>
+          <button id="sidebarQuickLockBtn" class="btn-xs btn-outline">Buka</button>
+        </div>
+      </div>
+
+      <!-- Menu 10 Halaman -->
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="nav-item active" data-page="dashboard">📊 Dashboard</button>
+        <button class="nav-item" data-page="accounts">📧 Semua Akun</button>
+        <button class="nav-item" data-page="add-account">➕ Tambah Akun</button>
+        <div class="nav-divider">RIWAYAT & LOG</div>
+        <button class="nav-item" data-page="usage-history">🕒 Riwayat Penggunaan</button>
+        <button class="nav-item" data-page="credit-history">🪙 Riwayat Kredit</button>
+        <button class="nav-item" data-page="video-history">🎬 Riwayat Video</button>
+        <div class="nav-divider">DATA & KEAMANAN</div>
+        <button class="nav-item" data-page="import-export">⇄ Impor & Ekspor</button>
+        <button class="nav-item" data-page="backup-restore">💾 Backup & Restore</button>
+        <button class="nav-item" data-page="vault">🔐 Brankas Password</button>
+        <button class="nav-item" data-page="settings">⚙️ Pengaturan</button>
+      </nav>
+
+      <!-- Peringatan Penyimpanan Lokal -->
+      <div class="sidebar-warning">
+        <strong>⚠️ Peringatan Database Lokal</strong>
+        <p>Seluruh data tersimpan di IndexedDB browser perangkat ini. Menghapus <em>Site Data / Browser Data</em> akan menghapus database lokal. Lakukan Backup JSON rutin!</p>
+      </div>
+    </aside>
+
+    <!-- KONTEN UTAMA -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" title="Buka Menu">☰</button>
+          <h2 id="pageTitle" class="page-title">Dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <span class="db-pill" id="dbStatusPill">● IndexedDB Aktif</span>
+          <button class="btn btn-primary" data-goto="add-account">+ Tambah Akun</button>
+        </div>
+      </header>
+
+      <div id="toastContainer" class="toast-container"></div>
+
+      <main class="content-area">
+
+        <!-- 1. DASHBOARD -->
+        <section id="page-dashboard" class="page active">
+          <div id="backupReminderBanner" class="alert-banner warning" style="display:none;">
+            <div>
+              <strong>💾 Pengingat Backup Berkala:</strong> <span id="backupReminderText"></span>
+            </div>
+            <button class="btn btn-sm btn-outline" data-goto="backup-restore">Backup Sekarang</button>
+          </div>
+
+          <div class="recommendation-card" id="recommendationCard"></div>
+          <div class="stats-grid" id="dashboardStats"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>⏳ Antrean Reset & Perlu Verifikasi (Asia/Jakarta)</h3>
+              <button class="btn btn-sm btn-outline" data-goto="accounts">Lihat Semua Akun</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Email</th>
+                    <th>Kredit</th>
+                    <th>Status</th>
+                    <th>Jadwal Reset (WIB)</th>
+                    <th>Hitung Mundur</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardResetTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SEMUA AKUN -->
+        <section id="page-accounts" class="page">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group search-group">
+                <input type="text" id="searchAccountInput" class="form-control" placeholder="Cari email, kode akun, atau catatan..." />
+              </div>
+              <div class="toolbar-group">
+                <select id="filterStatusSelect" class="form-control">
+                  <option value="ALL">Semua Status</option>
+                  <option value="SIAP_DIGUNAKAN">Siap Digunakan</option>
+                  <option value="SUDAH_DIGUNAKAN">Sudah Digunakan</option>
+                  <option value="MENUNGGU_RESET">Menunggu Reset</option>
+                  <option value="MENUNGGU_VERIFIKASI">Menunggu Verifikasi</option>
+                  <option value="KREDIT_HABIS">Kredit Habis</option>
+                  <option value="PERLU_PEMERIKSAAN">Perlu Pemeriksaan</option>
+                </select>
+                <select id="filterArchiveSelect" class="form-control">
+                  <option value="ACTIVE">Akun Aktif</option>
+                  <option value="ARCHIVED">Diarsipkan</option>
+                  <option value="ALL">Semua (Aktif + Arsip)</option>
+                </select>
+                <select id="sortAccountSelect" class="form-control">
+                  <option value="RESET_ASC">Urut: Reset Terdekat</option>
+                  <option value="CREDIT_DESC">Urut: Kredit Terbanyak</option>
+                  <option value="USED_ASC">Urut: Lama Tidak Dipakai</option>
+                  <option value="CREATED_DESC">Urut: Terbaru Ditambahkan</option>
+                  <option value="EMAIL_ASC">Urut: Email (A-Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No.</th>
+                    <th>Email</th>
+                    <th>Kredit</th>
+                    <th>Status</th>
+                    <th>Reset Berikutnya</th>
+                    <th>Terakhir Digunakan</th>
+                    <th>Aksi</th>
+                    <th class="col-password">Password (Brankas)</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. TAMBAH AKUN -->
+        <section id="page-add-account" class="page">
+          <div class="card form-card">
+            <div class="card-header">
+              <h3>➕ Tambah Akun Gmail Baru</h3>
+            </div>
+            <form id="addAccountForm" class="form-grid">
+              <div class="form-group">
+                <label>Alamat Email Gmail *</label>
+                <input type="email" id="newEmail" class="form-control" placeholder="contoh.flow@gmail.com" required />
+              </div>
+              <div class="form-group">
+                <label>Kode Akun (Otomatis / Bisa Diubah)</label>
+                <input type="text" id="newCode" class="form-control" placeholder="FLW-001" />
+              </div>
+              <div class="form-group">
+                <label>Kredit Awal *</label>
+                <input type="number" id="newCredits" class="form-control" min="0" required />
+              </div>
+              <div class="form-group">
+                <label>Status Awal</label>
+                <select id="newStatus" class="form-control">
+                  <option value="SIAP_DIGUNAKAN">Siap Digunakan</option>
+                  <option value="SUDAH_DIGUNAKAN">Sudah Digunakan</option>
+                  <option value="MENUNGGU_RESET">Menunggu Reset</option>
+                  <option value="MENUNGGU_VERIFIKASI">Menunggu Verifikasi</option>
+                  <option value="KREDIT_HABIS">Kredit Habis</option>
+                  <option value="PERLU_PEMERIKSAAN">Perlu Pemeriksaan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Jadwal Reset Berikutnya (WIB - Opsional)</label>
+                <input type="datetime-local" id="newResetAt" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Tanggal Kedaluwarsa Akun (Opsional)</label>
+                <input type="date" id="newExpiresAt" class="form-control" />
+              </div>
+              <div class="form-group full-width">
+                <label>Password Akun (Opsional - Dienkripsi AES-GCM di Brankas)</label>
+                <input type="password" id="newPassword" class="form-control" placeholder="Isi jika brankas sudah diatur/terbuka" />
+                <small class="text-muted">Catatan: Jika Anda mengisi password saat brankas terkunci/belum dibuat, sistem akan meminta Anda membuka/membuat Master Password terlebih dahulu.</small>
+              </div>
+              <div class="form-group full-width">
+                <label>Catatan</label>
+                <textarea id="newNotes" class="form-control" rows="2" placeholder="Catatan tambahan..."></textarea>
+              </div>
+              <div class="form-actions full-width">
+                <button type="submit" class="btn btn-primary">Simpan Akun ke Database</button>
+                <button type="button" class="btn btn-outline" data-goto="accounts">Batal</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 4. RIWAYAT PENGGUNAAN -->
+        <section id="page-usage-history" class="page">
+          <div class="card">
+            <div class="card-header">
+              <h3>🕒 Riwayat Penggunaan Akun</h3>
+              <button class="btn btn-sm btn-outline" onclick="exportCSV('usage')">⬇️ Ekspor CSV</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu (WIB)</th>
+                    <th>Email Gmail</th>
+                    <th>Kredit Sebelum</th>
+                    <th>Kredit Digunakan</th>
+                    <th>Saldo Sesudah</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="usageHistoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. RIWAYAT KREDIT -->
+        <section id="page-credit-history" class="page">
+          <div class="card">
+            <div class="card-header">
+              <h3>🪙 Riwayat Mutasi & Reset Kredit</h3>
+              <button class="btn btn-sm btn-outline" onclick="exportCSV('credit')">⬇️ Ekspor CSV</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Waktu (WIB)</th>
+                    <th>Email Gmail</th>
+                    <th>Jenis</th>
+                    <th>Perubahan</th>
+                    <th>Saldo Akhir</th>
+                    <th>Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody id="creditHistoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. RIWAYAT VIDEO -->
+        <section id="page-video-history" class="page">
+          <div class="card form-card">
+            <div class="card-header">
+              <h3>🎬 Catat Pembuatan Video Google Flow</h3>
+            </div>
+            <form id="addVideoForm" class="form-grid">
+              <div class="form-group">
+                <label>Akun Gmail *</label>
+                <select id="videoAccountSelect" class="form-control" required></select>
+              </div>
+              <div class="form-group">
+                <label>Nama Proyek *</label>
+                <input type="text" id="videoProjectName" class="form-control" placeholder="Misal: Video Produk A" required />
+              </div>
+              <div class="form-group">
+                <label>Model Flow *</label>
+                <input type="text" id="videoModel" class="form-control" placeholder="Misal: Veo 3 Fast / Veo 2 Quality" required />
+              </div>
+              <div class="form-group">
+                <label>Jumlah Video Dibuat *</label>
+                <input type="number" id="videoCount" class="form-control" value="1" min="1" required />
+              </div>
+              <div class="form-group">
+                <label>Kredit yang Digunakan *</label>
+                <input type="number" id="videoCreditsUsed" class="form-control" value="10" min="0" required />
+              </div>
+              <div class="form-group">
+                <label>Tanggal Pembuatan (WIB)</label>
+                <input type="datetime-local" id="videoCreatedAt" class="form-control" />
+              </div>
+              <div class="form-group full-width">
+                <label>Catatan</label>
+                <input type="text" id="videoNotes" class="form-control" placeholder="Prompt, rasio aspek, atau keterangan lain..." />
+              </div>
+              <div class="form-actions full-width">
+                <button type="submit" class="btn btn-primary">Simpan Riwayat Video</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Daftar Riwayat Video</h3>
+              <button class="btn btn-sm btn-outline" onclick="exportCSV('video')">⬇️ Ekspor CSV</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal (WIB)</th>
+                    <th>Email Gmail</th>
+                    <th>Nama Proyek</th>
+                    <th>Model Flow</th>
+                    <th>Jumlah Video</th>
+                    <th>Kredit Dipakai</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="videoHistoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. IMPOR & EKSPOR -->
+        <section id="page-import-export" class="page">
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>📥 Impor Banyak Akun (CSV)</h3>
+              <p class="text-muted" style="margin:6px 0 12px;">Format kolom CSV yang didukung: <code>email,kode,kredit,catatan</code> (atau cukup 1 kolom berisi daftar email Gmail per baris). Password tidak diwajibkan saat impor.</p>
+              <div class="form-group">
+                <label>Pilih File CSV</label>
+                <input type="file" id="csvFileInput" accept=".csv,text/csv" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Atau Tempel Daftar Email Langsung (1 per baris)</label>
+                <textarea id="csvPasteInput" class="form-control" rows="4" placeholder="akun1@gmail.com&#10;akun2@gmail.com,FLW-010,50,Akun baru"></textarea>
+              </div>
+              <button type="button" id="previewCsvBtn" class="btn btn-outline">🔍 Pratinjau & Validasi Data</button>
+
+              <div id="csvPreviewSection" style="display:none; margin-top:16px;">
+                <div id="csvPreviewSummary" class="alert-banner info"></div>
+                <div class="table-responsive" style="max-height:240px;">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Baris</th>
+                        <th>Email</th>
+                        <th>Kode</th>
+                        <th>Kredit</th>
+                        <th>Validasi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="csvPreviewTableBody"></tbody>
+                  </table>
+                </div>
+                <div style="margin-top:12px;">
+                  <button type="button" id="executeCsvImportBtn" class="btn btn-primary">✓ Impor Semua Data Valid</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>📤 Ekspor Data ke CSV</h3>
+              <p class="text-muted" style="margin:6px 0 12px;">Unduh laporan dalam format CSV untuk dibuka di Google Sheets atau Excel. <strong>Demi keamanan, password dan master password tidak pernah diekspor ke CSV.</strong></p>
+              <div class="stack-buttons">
+                <button class="btn btn-outline" onclick="exportCSV('accounts')">⬇️ Ekspor Daftar Akun (CSV)</button>
+                <button class="btn btn-outline" onclick="exportCSV('usage')">⬇️ Ekspor Riwayat Penggunaan (CSV)</button>
+                <button class="btn btn-outline" onclick="exportCSV('credit')">⬇️ Ekspor Riwayat Kredit (CSV)</button>
+                <button class="btn btn-outline" onclick="exportCSV('video')">⬇️ Ekspor Riwayat Video (CSV)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. BACKUP & RESTORE -->
+        <section id="page-backup-restore" class="page">
+          <div class="two-col-grid">
+            <div class="card">
+              <h3>⬇️ Backup Seluruh Database (JSON)</h3>
+              <p class="text-muted" style="margin:8px 0;">Menyimpan salinan seluruh akun, riwayat penggunaan, riwayat kredit, riwayat video, pengaturan, dan brankas terenkripsi ke dalam 1 file JSON.</p>
+              <div class="alert-banner warning">
+                <div><strong>Keamanan File Backup:</strong> Password di dalam file backup tetap berbentuk <em>ciphertext</em> terenkripsi (AES-GCM), tidak pernah teks biasa. Simpan file JSON ini di tempat aman (Google Drive pribadi / flashdisk).</div>
+              </div>
+              <p class="text-muted" id="lastBackupLabel" style="margin-bottom:12px;">Backup terakhir: Belum pernah</p>
+              <button id="exportJsonBackupBtn" class="btn btn-primary">💾 Backup Semua Data Sekarang (JSON)</button>
+            </div>
+
+            <div class="card">
+              <h3>⬆️ Restore Data dari File JSON</h3>
+              <p class="text-muted" style="margin:8px 0;">Pulihkan data dari file backup JSON sebelumnya. Sistem akan memvalidasi struktur file terlebih dahulu sebelum memproses.</p>
+              <div class="form-group">
+                <label>Pilih File Backup (.json)</label>
+                <input type="file" id="restoreJsonInput" accept=".json,application/json" class="form-control" />
+              </div>
+
+              <div id="restorePreviewBox" style="display:none; margin-top:14px;">
+                <div id="restorePreviewDetails" class="alert-banner info"></div>
+                <div class="form-group">
+                  <label>Pilih Metode Restore:</label>
+                  <select id="restoreModeSelect" class="form-control">
+                    <option value="MERGE">Gabungkan (Tambah data baru tanpa menghapus data lama)</option>
+                    <option value="REPLACE">Timpa Semua (Hapus database saat ini & ganti total dengan backup)</option>
+                  </select>
+                </div>
+                <button id="executeRestoreBtn" class="btn btn-warning">⚠️ Konfirmasi & Pulihkan Data</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. BRANKAS PASSWORD -->
+        <section id="page-vault" class="page">
+          <div class="card form-card">
+            <h3>🔐 Brankas Password Terenkripsi (Web Crypto API)</h3>
+            <p class="text-muted" style="margin:8px 0;">Menggunakan standar kriptografi browser bawaan: <strong>PBKDF2 (150.000 iterasi, SHA-256)</strong> untuk derivasi kunci dan <strong>AES-GCM 256-bit</strong> untuk mengenkripsi setiap password.</p>
+            <div class="alert-banner danger">
+              <div><strong>⚠️ PERINGATAN KRITIS:</strong> Master Password <strong>tidak pernah disimpan</strong> di database atau server mana pun. Jika Anda lupa Master Password, seluruh password terenkripsi tidak dapat dipulihkan!</div>
+            </div>
+
+            <div id="vaultControlArea" style="margin-top:16px;"></div>
+          </div>
+        </section>
+
+        <!-- 10. PENGATURAN -->
+        <section id="page-settings" class="page">
+          <div class="card form-card">
+            <h3>⚙️ Pengaturan Aplikasi</h3>
+            <form id="settingsForm">
+              <div class="form-group">
+                <label>Default Kredit Awal untuk Akun Baru</label>
+                <input type="number" id="settingDefaultCredits" class="form-control" min="0" required />
+              </div>
+              <div class="form-group">
+                <label>Pengingat Backup Otomatis Setiap (Hari)</label>
+                <input type="number" id="settingBackupReminderDays" class="form-control" min="1" max="90" required />
+              </div>
+              <div class="form-group">
+                <label>Zona Waktu Sistem</label>
+                <input type="text" class="form-control" value="Asia/Jakarta (WIB - UTC+7)" disabled />
+              </div>
+              <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
+            </form>
+
+            <hr style="margin:24px 0; border:none; border-top:1px solid var(--border);" />
+
+            <h4 style="color:var(--danger); margin-bottom:8px;">Zona Berbahaya</h4>
+            <p class="text-muted" style="margin-bottom:12px;">Menghapus seluruh isi database IndexedDB di browser ini secara permanen. Pastikan Anda sudah membuat Backup JSON terlebih dahulu.</p>
+            <button type="button" id="wipeAllDataBtn" class="btn btn-danger">🗑️ Hapus Semua Database Lokal</button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: CATAT PENGGUNAAN AKUN -->
+  <div id="useAccountModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✓ Catat Penggunaan Akun</h3>
+        <button class="icon-btn" onclick="closeModal('useAccountModal')">✕</button>
+      </div>
+      <form id="useAccountForm">
+        <input type="hidden" id="useAccountId" />
+        <p id="useAccountInfo" class="text-muted" style="margin-bottom:10px;"></p>
+        <div class="form-group">
+          <label>Kredit yang Digunakan *</label>
+          <input type="number" id="useCreditsInput" class="form-control" min="0" required />
+        </div>
+        <div class="form-group">
+          <label>Atau Masukkan Sisa Saldo Nyata di Google Flow (Otomatis hitung terpakai)</label>
+          <input type="number" id="useRemainingOverrideInput" class="form-control" min="0" placeholder="Opsional: isi jika lebih mudah melihat sisa kredit" />
+        </div>
+        <div class="form-group">
+          <label>Jadwal Reset Berikutnya (WIB - Opsional)</label>
+          <input type="datetime-local" id="useNextResetInput" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Catatan Penggunaan</label>
+          <input type="text" id="useNotesInput" class="form-control" placeholder="Misal: Generate video iklan produk" />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="alsoLogVideoCheck" />
+          Sekaligus catat ke Riwayat Video
+        </label>
+
+        <div id="quickVideoFields" style="display:none; background:#f8fafc; padding:10px; border-radius:8px; margin-bottom:10px;">
+          <div class="form-group">
+            <label>Nama Proyek Video</label>
+            <input type="text" id="quickVideoProject" class="form-control" placeholder="Proyek Video" />
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Model Flow</label>
+              <input type="text" id="quickVideoModel" class="form-control" value="Veo 3 Fast" />
+            </div>
+            <div class="form-group">
+              <label>Jumlah Video</label>
+              <input type="number" id="quickVideoCount" class="form-control" value="1" min="1" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Simpan Penggunaan</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('useAccountModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT AKUN -->
+  <div id="editAccountModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✏️ Edit Data Akun</h3>
+        <button class="icon-btn" onclick="closeModal('editAccountModal')">✕</button>
+      </div>
+      <form id="editAccountForm">
+        <input type="hidden" id="editAccountId" />
+        <div class="form-group">
+          <label>Alamat Email Gmail (Bisa perbaiki typo tanpa hapus riwayat) *</label>
+          <input type="email" id="editEmail" class="form-control" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Kode Akun</label>
+            <input type="text" id="editCode" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Status Akun</label>
+            <select id="editStatus" class="form-control">
+              <option value="SIAP_DIGUNAKAN">Siap Digunakan</option>
+              <option value="SUDAH_DIGUNAKAN">Sudah Digunakan</option>
+              <option value="MENUNGGU_RESET">Menunggu Reset</option>
+              <option value="MENUNGGU_VERIFIKASI">Menunggu Verifikasi</option>
+              <option value="KREDIT_HABIS">Kredit Habis</option>
+              <option value="PERLU_PEMERIKSAAN">Perlu Pemeriksaan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Kredit Awal</label>
+            <input type="number" id="editInitialCredits" class="form-control" min="0" required />
+          </div>
+          <div class="form-group">
+            <label>Saldo Kredit Saat Ini</label>
+            <input type="number" id="editCurrentCredits" class="form-control" min="0" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Koreksi Waktu Reset Berikutnya (WIB)</label>
+          <input type="datetime-local" id="editNextResetAt" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Tanggal Kedaluwarsa Akun (Opsional)</label>
+          <input type="date" id="editExpiresAt" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label>Catatan</label>
+          <textarea id="editNotes" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('editAccountModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: KONFIRMASI RESET KREDIT -->
+  <div id="confirmResetModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>↻ Konfirmasi Reset Kredit</h3>
+        <button class="icon-btn" onclick="closeModal('confirmResetModal')">✕</button>
+      </div>
+      <form id="confirmResetForm">
+        <input type="hidden" id="resetModalAccountId" />
+        <p id="resetModalInfo" style="margin-bottom:10px;"></p>
+        <div class="alert-banner info">
+          <div>Pastikan Anda sudah membuka Google Flow dan memeriksa bahwa kredit pada akun ini benar-benar sudah kembali.</div>
+        </div>
+        <div class="form-group">
+          <label>Jumlah Kredit Nyata Setelah Reset *</label>
+          <input type="number" id="resetVerifiedCredits" class="form-control" min="1" required />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">✓ Konfirmasi Kredit Kembali & Siap Pakai</button>
+          <button type="button" class="btn btn-outline" onclick="openGoogleFlow()">🚀 Cek di Google Flow</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: EDIT PASSWORD AKUN DI BRANKAS -->
+  <div id="editPasswordModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>🔑 Simpan / Ubah Password Akun</h3>
+        <button class="icon-btn" onclick="closeModal('editPasswordModal')">✕</button>
+      </div>
+      <form id="editPasswordForm">
+        <input type="hidden" id="passModalAccountId" />
+        <p id="passModalEmail" class="text-muted" style="margin-bottom:10px;"></p>
+        <div class="form-group">
+          <label>Password Baru (Akan dienkripsi AES-GCM)</label>
+          <input type="password" id="passModalInput" class="form-control" placeholder="Kosongkan untuk menghapus password dari brankas" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Enkripsi & Simpan</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('editPasswordModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 5: BUKA / BUAT MASTER PASSWORD BRANKAS -->
+  <div id="unlockVaultModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="unlockModalTitle">🔐 Buka Brankas Password</h3>
+        <button class="icon-btn" onclick="closeModal('unlockVaultModal')">✕</button>
+      </div>
+      <form id="unlockVaultForm">
+        <p id="unlockModalDesc" class="text-muted" style="margin-bottom:10px;"></p>
+        <div class="form-group">
+          <label>Master Password *</label>
+          <input type="password" id="masterPasswordInput" class="form-control" required autocomplete="off" />
+        </div>
+        <div class="form-group" id="confirmMasterGroup" style="display:none;">
+          <label>Ulangi Master Password *</label>
+          <input type="password" id="confirmMasterPasswordInput" class="form-control" autocomplete="off" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="unlockModalSubmitBtn">Buka Brankas</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal('unlockVaultModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONSTANTA & STATUS
+    // =========================================================================
+    const GOOGLE_FLOW_URL = "https://labs.google/fx/tools/flow";
+    const DB_NAME = "FlowAccountManagerDB";
+    const DB_VERSION = 1;
+
+    const STATUS_LABELS = {
+      SIAP_DIGUNAKAN: "Siap Digunakan",
+      SUDAH_DIGUNAKAN: "Sudah Digunakan",
+      MENUNGGU_RESET: "Menunggu Reset",
+      MENUNGGU_VERIFIKASI: "Menunggu Verifikasi",
+      KREDIT_HABIS: "Kredit Habis",
+      PERLU_PEMERIKSAAN: "Perlu Pemeriksaan"
+    };
+
+    // Memori sementara (Kunci kriptografi & password yang dibuka HANYA hidup di RAM)
+    let db = null;
+    let vaultCryptoKey = null; // CryptoKey AES-GCM (null = terkunci)
+    let revealedPasswords = {}; // { accountId: plaintext } sementara saat mata diklik
+    let pendingCsvRows = [];
+    let pendingRestoreData = null;
+
+    let appData = {
+      accounts: [],
+      vault: [],
+      usage_history: [],
+      credit_history: [],
+      video_history: [],
+      settings: {
+        id: "main",
+        defaultCredits: 50,
+        backupReminderDays: 7,
+        lastBackupAt: null,
+        vaultSalt: null,
+        vaultVerifier: null
+      }
+    };
+
+    // =========================================================================
+    // 2. INDEXEDDB ENGINE (100% PENYIMPANAN LOKAL PERMANEN)
+    // =========================================================================
+    function initIndexedDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+        request.onupgradeneeded = (event) => {
+          const database = event.target.result;
+          if (!database.objectStoreNames.contains("accounts")) {
+            database.createObjectStore("accounts", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("vault")) {
+            database.createObjectStore("vault", { keyPath: "accountId" });
+          }
+          if (!database.objectStoreNames.contains("usage_history")) {
+            database.createObjectStore("usage_history", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("credit_history")) {
+            database.createObjectStore("credit_history", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("video_history")) {
+            database.createObjectStore("video_history", { keyPath: "id", autoIncrement: true });
+          }
+          if (!database.objectStoreNames.contains("settings")) {
+            database.createObjectStore("settings", { keyPath: "id" });
+          }
+        };
+
+        request.onsuccess = (event) => {
+          db = event.target.result;
+          resolve(db);
+        };
+
+        request.onerror = (event) => {
+          reject(event.target.error);
+        };
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readonly");
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).put(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbAdd(storeName, item) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).add(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).delete(key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbClear(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, "readwrite");
+        const req = tx.objectStore(storeName).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadAllFromDB() {
+      appData.accounts = await dbGetAll("accounts");
+      appData.vault = await dbGetAll("vault");
+      appData.usage_history = await dbGetAll("usage_history");
+      appData.credit_history = await dbGetAll("credit_history");
+      appData.video_history = await dbGetAll("video_history");
+
+      const settingsList = await dbGetAll("settings");
+      if (settingsList.length > 0) {
+        appData.settings = { ...appData.settings, ...settingsList[0] };
+      } else {
+        await dbPut("settings", appData.settings);
+      }
+
+      // Sinkronkan status jadwal reset saat aplikasi baru dibuka
+      await checkResetSchedules();
+    }
+
+    // =========================================================================
+    // 3. WEB CRYPTO API (PBKDF2 + AES-GCM 256-BIT UNTUK BRANKAS PASSWORD)
+    // =========================================================================
+    function bufToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToBuf(base64) {
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    async function deriveKeyFromMaster(masterPassword, saltBase64) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw",
+        enc.encode(masterPassword),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+      );
+
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: base64ToBuf(saltBase64),
+          iterations: 150000,
+          hash: "SHA-256"
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptWithKey(cryptoKey, plaintext) {
+      const enc = new TextEncoder();
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipherBuffer = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        cryptoKey,
+        enc.encode(plaintext)
+      );
+      return {
+        ciphertext: bufToBase64(cipherBuffer),
+        iv: bufToBase64(iv)
+      };
+    }
+
+    async function decryptWithKey(cryptoKey, ciphertextBase64, ivBase64) {
+      const dec = new TextDecoder();
+      const plainBuffer = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: base64ToBuf(ivBase64) },
+        cryptoKey,
+        base64ToBuf(ciphertextBase64)
+      );
+      return dec.decode(plainBuffer);
+    }
+
+    function lockVault() {
+      vaultCryptoKey = null;
+      revealedPasswords = {};
+      renderAll();
+    }
+
+    function openVaultUnlockModal() {
+      const isSetup = !appData.settings.vaultVerifier;
+      document.getElementById("unlockModalTitle").textContent = isSetup
+        ? "🔐 Buat Master Password Brankas"
+        : "🔐 Buka Kunci Brankas Password";
+      document.getElementById("unlockModalDesc").textContent = isSetup
+        ? "Buat Master Password yang kuat. Password ini tidak disimpan di mana pun—jika lupa, data brankas tidak dapat dipulihkan."
+        : "Masukkan Master Password Anda untuk mendekripsi dan melihat/menyalin password akun.";
+      document.getElementById("confirmMasterGroup").style.display = isSetup ? "block" : "none";
+      document.getElementById("unlockModalSubmitBtn").textContent = isSetup ? "Buat & Buka Brankas" : "Buka Brankas";
+      document.getElementById("masterPasswordInput").value = "";
+      document.getElementById("confirmMasterPasswordInput").value = "";
+      document.getElementById("unlockVaultModal").classList.add("open");
+      setTimeout(() => document.getElementById("masterPasswordInput").focus(), 50);
+    }
+
+    // =========================================================================
+    // 4. JAM REAL-TIME ASIA/JAKARTA & LOGIKA RESET BERBASIS JAM
+    // =========================================================================
+    function startJakartaClock() {
+      async function tick() {
+        const now = new Date();
+        const timeStr = new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false
+        }).format(now).replace(/\./g, ":");
+
+        const dateStr = new Intl.DateTimeFormat("id-ID", {
+          timeZone: "Asia/Jakarta",
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        }).format(now);
+
+        document.getElementById("wibClock").textContent = `${timeStr} WIB`;
+        document.getElementById("wibDate").textContent = dateStr;
+
+        const changed = await checkResetSchedules();
+        if (changed) {
+          renderDashboard();
+          renderAccountsTable();
+        } else {
+          document.querySelectorAll("[data-countdown]").forEach(el => {
+            const iso = el.getAttribute("data-countdown");
+            el.textContent = getCountdownText(iso);
+          });
+        }
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    async function checkResetSchedules() {
+      const nowMs = Date.now();
+      let changed = false;
+      for (const acc of appData.accounts) {
+        if (acc.status === "MENUNGGU_RESET" && acc.nextResetAt) {
+          if (new Date(acc.nextResetAt).getTime() <= nowMs) {
+            acc.status = "MENUNGGU_VERIFIKASI";
+            await dbPut("accounts", acc);
+            changed = true;
+          }
+        }
+      }
+      return changed;
+    }
+
+    function formatWIB(isoString) {
+      if (!isoString) return "-";
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return "-";
+      return new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).format(d).replace(/\./g, ":") + " WIB";
+    }
+
+    function toJakartaDatetimeLocal(isoString) {
+      if (!isoString) return "";
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return "";
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).format(d);
+      return parts.replace(" ", "T");
+    }
+
+    function parseJakartaInputToISO(datetimeLocalStr) {
+      if (!datetimeLocalStr) return null;
+      // Anggap input datetime-local sebagai waktu Asia/Jakarta (+07:00)
+      const isoWithOffset = `${datetimeLocalStr}:00+07:00`;
+      const d = new Date(isoWithOffset);
+      return isNaN(d.getTime()) ? null : d.toISOString();
+    }
+
+    function getCountdownText(isoString) {
+      if (!isoString) return "";
+      const diff = new Date(isoString).getTime() - Date.now();
+      if (diff <= 0) return "Jadwal reset tiba! Perlu verifikasi";
+
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      const dayPrefix = days > 0 ? `${days}h ` : "";
+      return `Reset dalam ${dayPrefix}${String(hours).padStart(2, "0")}j ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}d`;
+    }
+
+    // =========================================================================
+    // 5. RENDER SEMUA HALAMAN & KOMPONEN
+    // =========================================================================
+    function renderAll() {
+      renderVaultStatusUI();
+      renderDashboard();
+      renderAccountsTable();
+      renderHistoryTables();
+      renderSettingsUI();
+      updateNextAccountCodePlaceholder();
+    }
+
+    function renderVaultStatusUI() {
+      const badge = document.getElementById("sidebarVaultBadge");
+      const btn = document.getElementById("sidebarQuickLockBtn");
+      const controlArea = document.getElementById("vaultControlArea");
+      const isSetup = Boolean(appData.settings.vaultVerifier);
+      const isUnlocked = Boolean(vaultCryptoKey);
+
+      if (!isSetup) {
+        badge.className = "vault-badge unset";
+        badge.textContent = "⚠️ Belum Diatur";
+        btn.textContent = "Atur";
+        controlArea.innerHTML = `
+          <p style="margin-bottom:12px;">Brankas password belum memiliki Master Password. Buat Master Password sekarang untuk mulai menyimpan password akun Gmail secara terenkripsi.</p>
+          <button class="btn btn-primary" onclick="openVaultUnlockModal()">🔐 Buat Master Password Sekarang</button>
+        `;
+      } else if (isUnlocked) {
+        badge.className = "vault-badge unlocked";
+        badge.textContent = "🔓 Terbuka";
+        btn.textContent = "Kunci";
+        controlArea.innerHTML = `
+          <div class="alert-banner info"><div><strong>Status Brankas: TERBUKA.</strong> Anda dapat melihat, menyalin, dan mengedit password di tabel akun.</div></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-danger" onclick="lockVault(); showToast('Brankas dikunci!', 'success')">🔒 Kunci Brankas Sekarang</button>
+            <button class="btn btn-outline" onclick="startChangeMasterPassword()">🔄 Ganti Master Password</button>
+          </div>
+        `;
+      } else {
+        badge.className = "vault-badge locked";
+        badge.textContent = "🔒 Terkunci";
+        btn.textContent = "Buka";
+        controlArea.innerHTML = `
+          <div class="alert-banner warning"><div><strong>Status Brankas: TERKUNCI.</strong> Seluruh password aman terenkripsi (${appData.vault.length} password tersimpan).</div></div>
+          <button class="btn btn-primary" onclick="openVaultUnlockModal()">🔓 Buka Kunci Brankas</button>
+        `;
+      }
+    }
+
+    function renderDashboard() {
+      // Pengingat Backup Berkala
+      const reminderBanner = document.getElementById("backupReminderBanner");
+      const lastBkp = appData.settings.lastBackupAt ? new Date(appData.settings.lastBackupAt).getTime() : 0;
+      const daysSinceBackup = lastBkp ? Math.floor((Date.now() - lastBkp) / 86400000) : 999;
+
+      if (appData.accounts.length > 0 && daysSinceBackup >= appData.settings.backupReminderDays) {
+        reminderBanner.style.display = "flex";
+        document.getElementById("backupReminderText").textContent = lastBkp
+          ? `Anda sudah ${daysSinceBackup} hari belum melakukan backup database lokal.`
+          : "Anda belum pernah melakukan backup JSON. Cadangkan data Anda agar aman.";
+      } else {
+        reminderBanner.style.display = "none";
+      }
+
+      const activeAccounts = appData.accounts.filter(a => !a.isArchived);
+      const now = Date.now();
+      const oneHourLater = now + 3600 * 1000;
+
+      const ready = activeAccounts.filter(a => a.status === "SIAP_DIGUNAKAN");
+      const used = activeAccounts.filter(a => a.status === "SUDAH_DIGUNAKAN");
+      const waitingReset = activeAccounts.filter(a => a.status === "MENUNGGU_RESET");
+      const resetInOneHour = activeAccounts.filter(a =>
+        a.status === "MENUNGGU_RESET" &&
+        a.nextResetAt &&
+        new Date(a.nextResetAt).getTime() > now &&
+        new Date(a.nextResetAt).getTime() <= oneHourLater
+      );
+      const needCheck = activeAccounts.filter(a =>
+        a.status === "PERLU_PEMERIKSAAN" || a.status === "MENUNGGU_VERIFIKASI"
+      );
+
+      const totalCredits = activeAccounts
+        .filter(a => a.status === "SIAP_DIGUNAKAN" || a.status === "SUDAH_DIGUNAKAN")
+        .reduce((sum, a) => sum + Number(a.currentCredits || 0), 0);
+
+      const totalVideos = appData.video_history.reduce((sum, v) => sum + Number(v.count || 0), 0);
+
+      // Rekomendasi Akun Berikutnya
+      const recommended = [...ready].sort((a, b) => b.currentCredits - a.currentCredits)[0]
+        || [...used].filter(a => a.currentCredits > 0).sort((a, b) => b.currentCredits - a.currentCredits)[0];
+
+      const recCard = document.getElementById("recommendationCard");
+      if (recommended) {
+        recCard.innerHTML = `
+          <div>
+            <span class="rec-tag">⭐ Rekomendasi Akun Berikutnya</span>
+            <div class="rec-email">${escapeHtml(recommended.email)} <small>(${escapeHtml(recommended.code)})</small></div>
+            <div class="rec-meta">Sisa Kredit: <strong>${recommended.currentCredits} / ${recommended.initialCredits}</strong> • Status: ${STATUS_LABELS[recommended.status]}</div>
+          </div>
+          <div class="rec-actions">
+            <button class="btn btn-white" onclick="copyText('${escapeAttr(recommended.email)}', 'Email berhasil disalin!')">📋 Copy Email</button>
+            <button class="btn btn-success" onclick="openGoogleFlow()">🚀 Buka Flow</button>
+            <button class="btn btn-warning" onclick="openUseModal(${recommended.id})">✓ Tandai Digunakan</button>
+          </div>
+        `;
+      } else {
+        recCard.innerHTML = `
+          <div>
+            <span class="rec-tag">Status Antrean</span>
+            <div class="rec-email">${activeAccounts.length === 0 ? "Belum ada akun Gmail terdaftar" : "Tidak ada akun siap pakai saat ini"}</div>
+            <div class="rec-meta">${activeAccounts.length === 0 ? "Klik '+ Tambah Akun' di pojok kanan atas atau impor dari CSV." : "Cek akun menunggu verifikasi reset atau tunggu jadwal reset berikutnya."}</div>
+          </div>
+          <div class="rec-actions">
+            <button class="btn btn-white" data-goto="add-account">+ Tambah Akun</button>
+          </div>
+        `;
+      }
+
+      // 8 Kartu Statistik
+      const stats = [
+        { label: "Total Akun", value: activeAccounts.length, sub: `${appData.accounts.filter(a => a.isArchived).length} diarsipkan` },
+        { label: "Akun Siap Digunakan", value: ready.length, sub: "Siap dipakai sekarang" },
+        { label: "Akun Sudah Digunakan", value: used.length, sub: "Terpakai siklus ini" },
+        { label: "Menunggu Reset", value: waitingReset.length, sub: "Menanti jadwal WIB" },
+        { label: "Reset Dalam 1 Jam", value: resetInOneHour.length, sub: "Segera tiba waktu reset" },
+        { label: "Perlu Diperiksa", value: needCheck.length, sub: "Verifikasi reset / cek" },
+        { label: "Total Kredit Tercatat", value: totalCredits, sub: "Saldo aktif tersedia" },
+        { label: "Total Video Dibuat", value: totalVideos, sub: "Tercatat di log video" }
+      ];
+
+      document.getElementById("dashboardStats").innerHTML = stats.map(s => `
+        <div class="stat-card">
+          <div class="stat-label">${s.label}</div>
+          <div class="stat-value">${s.value}</div>
+          <div class="stat-sub">${s.sub}</div>
+        </div>
+      `).join("");
+
+      // Tabel Antrean Reset di Dashboard
+      const queue = activeAccounts
+        .filter(a => a.status === "MENUNGGU_RESET" || a.status === "MENUNGGU_VERIFIKASI" || a.status === "PERLU_PEMERIKSAAN")
+        .sort((a, b) => {
+          const tA = a.nextResetAt ? new Date(a.nextResetAt).getTime() : Infinity;
+          const tB = b.nextResetAt ? new Date(b.nextResetAt).getTime() : Infinity;
+          return tA - tB;
+        });
+
+      const tbody = document.getElementById("dashboardResetTable");
+      if (queue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-muted">Tidak ada akun yang menunggu reset atau verifikasi.</td></tr>`;
+      } else {
+        tbody.innerHTML = queue.map(acc => `
+          <tr>
+            <td><strong>${escapeHtml(acc.email)}</strong><br><small class="text-muted">${escapeHtml(acc.code)}</small></td>
+            <td>${acc.currentCredits} / ${acc.initialCredits}</td>
+            <td><span class="badge status-${acc.status}">${STATUS_LABELS[acc.status]}</span></td>
+            <td>${formatWIB(acc.nextResetAt)}</td>
+            <td><span class="countdown-text ${acc.status === 'MENUNGGU_VERIFIKASI' ? 'countdown-ready' : ''}" data-countdown="${acc.nextResetAt || ''}">${getCountdownText(acc.nextResetAt)}</span></td>
+            <td>
+              ${acc.status === "MENUNGGU_VERIFIKASI"
+                ? `<button class="btn btn-sm btn-success" onclick="openConfirmResetModal(${acc.id})">✓ Konfirmasi Reset</button>`
+                : `<button class="btn btn-sm btn-outline" onclick="openEditModal(${acc.id})">Koreksi Waktu</button>`}
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function renderAccountsTable() {
+      const search = document.getElementById("searchAccountInput").value.toLowerCase().trim();
+      const filterStatus = document.getElementById("filterStatusSelect").value;
+      const filterArchive = document.getElementById("filterArchiveSelect").value;
+      const sortBy = document.getElementById("sortAccountSelect").value;
+
+      let filtered = appData.accounts.filter(acc => {
+        if (filterArchive === "ACTIVE" && acc.isArchived) return false;
+        if (filterArchive === "ARCHIVED" && !acc.isArchived) return false;
+        if (filterStatus !== "ALL" && acc.status !== filterStatus) return false;
+        if (search) {
+          const hay = `${acc.email} ${acc.code} ${acc.notes || ""}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === "CREDIT_DESC") return b.currentCredits - a.currentCredits;
+        if (sortBy === "EMAIL_ASC") return a.email.localeCompare(b.email);
+        if (sortBy === "CREATED_DESC") return b.id - a.id;
+        if (sortBy === "USED_ASC") {
+          const uA = a.lastUsedAt ? new Date(a.lastUsedAt).getTime() : 0;
+          const uB = b.lastUsedAt ? new Date(b.lastUsedAt).getTime() : 0;
+          return uA - uB;
+        }
+        if (sortBy === "RESET_ASC") {
+          const tA = a.nextResetAt ? new Date(a.nextResetAt).getTime() : Infinity;
+          const tB = b.nextResetAt ? new Date(b.nextResetAt).getTime() : Infinity;
+          return tA - tB;
+        }
+        return 0;
+      });
+
+      const tbody = document.getElementById("accountsTableBody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-muted">Belum ada akun atau tidak ada data yang cocok dengan filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((acc, idx) => {
+        const hasVaultEntry = appData.vault.some(v => v.accountId === acc.id);
+        const plainPass = vaultCryptoKey ? revealedPasswords[acc.id] : null;
+
+        let passHtml = `<span class="text-muted">(Belum diisi)</span>`;
+        if (hasVaultEntry) {
+          passHtml = plainPass
+            ? `<span style="word-break:break-all;">${escapeHtml(plainPass)}</span>`
+            : `<span>••••••••</span>`;
+        }
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>
+              <strong>${escapeHtml(acc.email)}</strong>
+              <div class="text-muted" style="font-size:11.5px;">
+                ${escapeHtml(acc.code)}
+                ${acc.expiresAt ? ` • Exp: ${escapeHtml(acc.expiresAt)}` : ""}
+                ${acc.notes ? ` • ${escapeHtml(acc.notes)}` : ""}
+              </div>
+            </td>
+            <td><strong>${acc.currentCredits}</strong> / ${acc.initialCredits}</td>
+            <td><span class="badge status-${acc.status}">${STATUS_LABELS[acc.status]}</span></td>
+            <td>
+              ${formatWIB(acc.nextResetAt)}
+              ${acc.nextResetAt ? `<span class="countdown-text ${acc.status === 'MENUNGGU_VERIFIKASI' ? 'countdown-ready' : ''}" data-countdown="${acc.nextResetAt}">${getCountdownText(acc.nextResetAt)}</span>` : ""}
+            </td>
+            <td>${formatWIB(acc.lastUsedAt)}</td>
+            <td>
+              <div class="action-btn-group">
+                <button class="btn-xs btn-outline" onclick="copyText('${escapeAttr(acc.email)}', 'Email disalin!')" title="Copy Email">📋 Copy</button>
+                <button class="btn-xs btn-primary" onclick="openGoogleFlow()" title="Buka Google Flow">🚀 Flow</button>
+                <button class="btn-xs btn-warning" onclick="openUseModal(${acc.id})" title="Tandai Sudah Digunakan">✓ Pakai</button>
+                ${acc.status === "MENUNGGU_VERIFIKASI" ? `<button class="btn-xs btn-success" onclick="openConfirmResetModal(${acc.id})">↻ Konfirmasi Reset</button>` : ""}
+                <button class="btn-xs btn-outline" onclick="openEditModal(${acc.id})">Edit</button>
+                <button class="btn-xs btn-outline" onclick="toggleArchive(${acc.id})">${acc.isArchived ? "Pulihkan" : "Arsip"}</button>
+                <button class="btn-xs btn-danger" onclick="deleteAccount(${acc.id})">Hapus</button>
+              </div>
+            </td>
+            <td class="col-password">
+              <div class="password-cell-box">
+                ${passHtml}
+                <div style="display:flex; gap:3px; flex-shrink:0;">
+                  ${hasVaultEntry ? `<button class="icon-btn" onclick="toggleRevealPassword(${acc.id})" title="Lihat / Sembunyikan">👁️</button>` : ""}
+                  ${hasVaultEntry ? `<button class="icon-btn" onclick="copyAccountPassword(${acc.id})" title="Salin Password">📋</button>` : ""}
+                  <button class="icon-btn" onclick="openEditPasswordModal(${acc.id})" title="Tambah / Edit Password">✏️</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderHistoryTables() {
+      // Usage History
+      const usageSorted = [...appData.usage_history].sort((a, b) => new Date(b.usedAt) - new Date(a.usedAt));
+      document.getElementById("usageHistoryTableBody").innerHTML = usageSorted.length === 0
+        ? `<tr><td colspan="6" class="text-muted">Belum ada riwayat penggunaan akun.</td></tr>`
+        : usageSorted.map(u => `
+          <tr>
+            <td>${formatWIB(u.usedAt)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${u.before}</td>
+            <td>-${u.used}</td>
+            <td><strong>${u.after}</strong></td>
+            <td>${escapeHtml(u.notes || "-")}</td>
+          </tr>
+        `).join("");
+
+      // Credit History
+      const creditSorted = [...appData.credit_history].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      document.getElementById("creditHistoryTableBody").innerHTML = creditSorted.length === 0
+        ? `<tr><td colspan="6" class="text-muted">Belum ada riwayat mutasi kredit.</td></tr>`
+        : creditSorted.map(c => `
+          <tr>
+            <td>${formatWIB(c.timestamp)}</td>
+            <td>${escapeHtml(c.email)}</td>
+            <td>${escapeHtml(c.type)}</td>
+            <td>${c.change > 0 ? "+" + c.change : c.change}</td>
+            <td><strong>${c.balanceAfter}</strong></td>
+            <td>${escapeHtml(c.notes || "-")}</td>
+          </tr>
+        `).join("");
+
+      // Video History & Dropdown Akun
+      const videoSorted = [...appData.video_history].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      document.getElementById("videoHistoryTableBody").innerHTML = videoSorted.length === 0
+        ? `<tr><td colspan="7" class="text-muted">Belum ada riwayat pembuatan video.</td></tr>`
+        : videoSorted.map(v => `
+          <tr>
+            <td>${formatWIB(v.createdAt)}</td>
+            <td>${escapeHtml(v.email)}</td>
+            <td><strong>${escapeHtml(v.projectName)}</strong></td>
+            <td>${escapeHtml(v.model)}</td>
+            <td>${v.count} video</td>
+            <td>${v.creditsUsed}</td>
+            <td>${escapeHtml(v.notes || "-")}</td>
+          </tr>
+        `).join("");
+
+      const videoSelect = document.getElementById("videoAccountSelect");
+      const activeAccs = appData.accounts.filter(a => !a.isArchived);
+      videoSelect.innerHTML = activeAccs.length === 0
+        ? `<option value="">-- Tambah akun terlebih dahulu --</option>`
+        : activeAccs.map(a => `<option value="${a.id}">${escapeHtml(a.email)} (${escapeHtml(a.code)})</option>`).join("");
+    }
+
+    function renderSettingsUI() {
+      document.getElementById("settingDefaultCredits").value = appData.settings.defaultCredits || 50;
+      document.getElementById("settingBackupReminderDays").value = appData.settings.backupReminderDays || 7;
+      document.getElementById("newCredits").value = appData.settings.defaultCredits || 50;
+      document.getElementById("lastBackupLabel").textContent = appData.settings.lastBackupAt
+        ? `Backup terakhir: ${formatWIB(appData.settings.lastBackupAt)}`
+        : "Backup terakhir: Belum pernah dilakukan";
+    }
+
+    function updateNextAccountCodePlaceholder() {
+      const nextNum = appData.accounts.length + 1;
+      const codeInput = document.getElementById("newCode");
+      if (!codeInput.value) {
+        codeInput.placeholder = `FLW-${String(nextNum).padStart(3, "0")}`;
+      }
+    }
+
+    // =========================================================================
+    // 6. AKSI AKUN, KREDIT, RESET, BRANKAS, CSV & JSON BACKUP
+    // =========================================================================
+    function isValidGmail(email) {
+      return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test(email.trim());
+    }
+
+    // Tambah Akun
+    document.getElementById("addAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("newEmail").value.trim().toLowerCase();
+      const rawPassword = document.getElementById("newPassword").value;
+
+      if (!isValidGmail(email)) {
+        showToast("Format salah! Harus menggunakan alamat @gmail.com yang valid.", "error");
+        return;
+      }
+      if (appData.accounts.some(a => a.email === email)) {
+        showToast("Email sudah terdaftar! Sistem mencegah email ganda.", "error");
+        return;
+      }
+      if (rawPassword && !vaultCryptoKey) {
+        showToast("Buka atau buat Master Password Brankas terlebih dahulu untuk menyimpan password!", "warning");
+        openVaultUnlockModal();
+        return;
+      }
+
+      const initialCredits = Number(document.getElementById("newCredits").value) || 0;
+      const code = document.getElementById("newCode").value.trim() || `FLW-${String(appData.accounts.length + 1).padStart(3, "0")}`;
+      const resetISO = parseJakartaInputToISO(document.getElementById("newResetAt").value);
+      const nowISO = new Date().toISOString();
+
+      const newAccount = {
+        email,
+        code,
+        createdAt: nowISO,
+        expiresAt: document.getElementById("newExpiresAt").value || null,
+        initialCredits,
+        currentCredits: initialCredits,
+        firstUsedAt: null,
+        lastUsedAt: null,
+        nextResetAt: resetISO,
+        status: document.getElementById("newStatus").value,
+        isArchived: false,
+        notes: document.getElementById("newNotes").value.trim()
+      };
+
+      const newId = await dbAdd("accounts", newAccount);
+
+      // Catat saldo awal di riwayat kredit
+      await dbAdd("credit_history", {
+        accountId: newId,
+        email,
+        timestamp: nowISO,
+        type: "SALDO_AWAL",
+        change: initialCredits,
+        balanceAfter: initialCredits,
+        notes: "Pembuatan akun di aplikasi"
+      });
+
+      // Simpan password terenkripsi ke Brankas jika diisi
+      if (rawPassword && vaultCryptoKey) {
+        const encrypted = await encryptWithKey(vaultCryptoKey, rawPassword);
+        await dbPut("vault", {
+          accountId: newId,
+          ciphertext: encrypted.ciphertext,
+          iv: encrypted.iv
+        });
+      }
+
+      e.target.reset();
+      await loadAllFromDB();
+      renderAll();
+      showToast(`Akun ${email} berhasil disimpan!`, "success");
+      switchPage("accounts");
+    });
+
+    // Modal Catat Penggunaan Akun
+    function openUseModal(id) {
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById("useAccountId").value = acc.id;
+      document.getElementById("useAccountInfo").textContent = `Akun: ${acc.email} | Saldo tercatat: ${acc.currentCredits} kredit`;
+      document.getElementById("useCreditsInput").value = acc.currentCredits;
+      document.getElementById("useRemainingOverrideInput").value = "";
+      document.getElementById("useNextResetInput").value = toJakartaDatetimeLocal(acc.nextResetAt);
+      document.getElementById("useNotesInput").value = "";
+      document.getElementById("alsoLogVideoCheck").checked = false;
+      document.getElementById("quickVideoFields").style.display = "none";
+      document.getElementById("useAccountModal").classList.add("open");
+    }
+
+    document.getElementById("alsoLogVideoCheck").addEventListener("change", (e) => {
+      document.getElementById("quickVideoFields").style.display = e.target.checked ? "block" : "none";
+    });
+
+    document.getElementById("useRemainingOverrideInput").addEventListener("input", (e) => {
+      const id = Number(document.getElementById("useAccountId").value);
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc || e.target.value === "") return;
+      const rem = Math.max(0, Number(e.target.value));
+      document.getElementById("useCreditsInput").value = Math.max(0, acc.currentCredits - rem);
+    });
+
+    document.getElementById("useAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById("useAccountId").value);
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      const before = acc.currentCredits;
+      const used = Math.max(0, Number(document.getElementById("useCreditsInput").value) || 0);
+      const after = Math.max(0, before - used);
+      const nowISO = new Date().toISOString();
+      const resetISO = parseJakartaInputToISO(document.getElementById("useNextResetInput").value);
+      const notes = document.getElementById("useNotesInput").value.trim();
+
+      if (!acc.firstUsedAt) acc.firstUsedAt = nowISO;
+      acc.lastUsedAt = nowISO;
+      acc.currentCredits = after;
+      if (resetISO) acc.nextResetAt = resetISO;
+
+      if (after === 0) {
+        acc.status = acc.nextResetAt ? "MENUNGGU_RESET" : "KREDIT_HABIS";
+      } else {
+        acc.status = "SUDAH_DIGUNAKAN";
+      }
+
+      await dbPut("accounts", acc);
+
+      await dbAdd("usage_history", {
+        accountId: acc.id,
+        email: acc.email,
+        usedAt: nowISO,
+        before,
+        used,
+        after,
+        notes
+      });
+
+      await dbAdd("credit_history", {
+        accountId: acc.id,
+        email: acc.email,
+        timestamp: nowISO,
+        type: "PENGGUNAAN",
+        change: -used,
+        balanceAfter: after,
+        notes: notes || "Penggunaan kredit Google Flow"
+      });
+
+      if (document.getElementById("alsoLogVideoCheck").checked) {
+        await dbAdd("video_history", {
+          accountId: acc.id,
+          email: acc.email,
+          createdAt: nowISO,
+          projectName: document.getElementById("quickVideoProject").value.trim() || "Proyek Google Flow",
+          model: document.getElementById("quickVideoModel").value.trim() || "Google Flow",
+          count: Number(document.getElementById("quickVideoCount").value) || 1,
+          creditsUsed: used,
+          notes
+        });
+      }
+
+      closeModal("useAccountModal");
+      await loadAllFromDB();
+      renderAll();
+      showToast(`Penggunaan ${acc.email} tercatat! Saldo tersisa: ${after}`, "success");
+    });
+
+    // Modal Edit Akun
+    function openEditModal(id) {
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById("editAccountId").value = acc.id;
+      document.getElementById("editEmail").value = acc.email;
+      document.getElementById("editCode").value = acc.code || "";
+      document.getElementById("editStatus").value = acc.status;
+      document.getElementById("editInitialCredits").value = acc.initialCredits;
+      document.getElementById("editCurrentCredits").value = acc.currentCredits;
+      document.getElementById("editNextResetAt").value = toJakartaDatetimeLocal(acc.nextResetAt);
+      document.getElementById("editExpiresAt").value = acc.expiresAt || "";
+      document.getElementById("editNotes").value = acc.notes || "";
+      document.getElementById("editAccountModal").classList.add("open");
+    }
+
+    document.getElementById("editAccountForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById("editAccountId").value);
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      const newEmail = document.getElementById("editEmail").value.trim().toLowerCase();
+      if (!isValidGmail(newEmail)) {
+        showToast("Format salah! Alamat harus @gmail.com", "error");
+        return;
+      }
+      if (appData.accounts.some(a => a.email === newEmail && a.id !== id)) {
+        showToast("Email tersebut sudah digunakan oleh akun lain!", "error");
+        return;
+      }
+
+      const oldCredits = acc.currentCredits;
+      const newCredits = Math.max(0, Number(document.getElementById("editCurrentCredits").value) || 0);
+
+      acc.email = newEmail;
+      acc.code = document.getElementById("editCode").value.trim();
+      acc.status = document.getElementById("editStatus").value;
+      acc.initialCredits = Math.max(0, Number(document.getElementById("editInitialCredits").value) || 50);
+      acc.currentCredits = newCredits;
+      acc.nextResetAt = parseJakartaInputToISO(document.getElementById("editNextResetAt").value);
+      acc.expiresAt = document.getElementById("editExpiresAt").value || null;
+      acc.notes = document.getElementById("editNotes").value.trim();
+
+      await dbPut("accounts", acc);
+
+      if (oldCredits !== newCredits) {
+        await dbAdd("credit_history", {
+          accountId: acc.id,
+          email: acc.email,
+          timestamp: new Date().toISOString(),
+          type: "KOREKSI_MANUAL",
+          change: newCredits - oldCredits,
+          balanceAfter: newCredits,
+          notes: "Koreksi saldo manual melalui Edit Akun"
+        });
+      }
+
+      closeModal("editAccountModal");
+      await loadAllFromDB();
+      renderAll();
+      showToast("Data akun berhasil diperbarui!", "success");
+    });
+
+    // Modal Konfirmasi Reset Kredit
+    function openConfirmResetModal(id) {
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById("resetModalAccountId").value = acc.id;
+      document.getElementById("resetModalInfo").innerHTML = `Akun: <strong>${escapeHtml(acc.email)}</strong><br>Jadwal Reset: ${formatWIB(acc.nextResetAt)}`;
+      document.getElementById("resetVerifiedCredits").value = acc.initialCredits || 50;
+      document.getElementById("confirmResetModal").classList.add("open");
+    }
+
+    document.getElementById("confirmResetForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = Number(document.getElementById("resetModalAccountId").value);
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+
+      const verifiedCredits = Math.max(0, Number(document.getElementById("resetVerifiedCredits").value) || 50);
+      const oldCredits = acc.currentCredits;
+
+      acc.currentCredits = verifiedCredits;
+      acc.status = "SIAP_DIGUNAKAN";
+      acc.nextResetAt = null;
+
+      await dbPut("accounts", acc);
+      await dbAdd("credit_history", {
+        accountId: acc.id,
+        email: acc.email,
+        timestamp: new Date().toISOString(),
+        type: "KONFIRMASI_RESET",
+        change: verifiedCredits - oldCredits,
+        balanceAfter: verifiedCredits,
+        notes: "Reset terverifikasi manual oleh pengguna"
+      });
+
+      closeModal("confirmResetModal");
+      await loadAllFromDB();
+      renderAll();
+      showToast(`Reset ${acc.email} dikonfirmasi! Siap digunakan.`, "success");
+    });
+
+    // Arsip & Hapus Akun
+    async function toggleArchive(id) {
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+      acc.isArchived = !acc.isArchived;
+      await dbPut("accounts", acc);
+      await loadAllFromDB();
+      renderAll();
+      showToast(acc.isArchived ? "Akun berhasil diarsipkan." : "Akun dipulihkan dari arsip.", "success");
+    }
+
+    async function deleteAccount(id) {
+      const acc = appData.accounts.find(a => a.id === id);
+      if (!acc) return;
+      if (!confirm(`KONFIRMASI HAPUS:\nApakah Anda yakin ingin menghapus permanen akun ${acc.email} beserta passwordnya dari brankas?`)) return;
+
+      await dbDelete("accounts", id);
+      await dbDelete("vault", id);
+      delete revealedPasswords[id];
+      await loadAllFromDB();
+      renderAll();
+      showToast("Akun berhasil dihapus permanen.", "success");
+    }
+
+    // =========================================================================
+    // 7. OPERASI BRANKAS PASSWORD (LIHAT, SALIN, EDIT, GANTI MASTER PASSWORD)
+    // =========================================================================
+    document.getElementById("unlockVaultForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const master = document.getElementById("masterPasswordInput").value;
+      const isSetup = !appData.settings.vaultVerifier;
+
+      if (isSetup) {
+        const confirmMaster = document.getElementById("confirmMasterPasswordInput").value;
+        if (master.length < 4) {
+          showToast("Master Password minimal 4 karakter.", "error");
+          return;
+        }
+        if (master !== confirmMaster) {
+          showToast("Konfirmasi Master Password tidak cocok!", "error");
+          return;
+        }
+
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const saltB64 = bufToBase64(salt);
+        const key = await deriveKeyFromMaster(master, saltB64);
+        const verifier = await encryptWithKey(key, "FLOW_VAULT_VERIFIED_OK");
+
+        appData.settings.vaultSalt = saltB64;
+        appData.settings.vaultVerifier = verifier;
+        await dbPut("settings", appData.settings);
+
+        vaultCryptoKey = key;
+        closeModal("unlockVaultModal");
+        renderAll();
+        showToast("Master Password dibuat & Brankas terbuka!", "success");
+      } else {
+        try {
+          const key = await deriveKeyFromMaster(master, appData.settings.vaultSalt);
+          const check = await decryptWithKey(
+            key,
+            appData.settings.vaultVerifier.ciphertext,
+            appData.settings.vaultVerifier.iv
+          );
+          if (check !== "FLOW_VAULT_VERIFIED_OK") throw new Error("Invalid");
+
+          vaultCryptoKey = key;
+          closeModal("unlockVaultModal");
+          renderAll();
+          showToast("Brankas Password berhasil dibuka!", "success");
+        } catch (err) {
+          showToast("Master Password salah! Brankas tetap terkunci.", "error");
+        }
+      }
+    });
+
+    async function toggleRevealPassword(accountId) {
+      if (!vaultCryptoKey) {
+        openVaultUnlockModal();
+        return;
+      }
+      if (revealedPasswords[accountId]) {
+        delete revealedPasswords[accountId];
+        renderAccountsTable();
+        return;
+      }
+      const entry = appData.vault.find(v => v.accountId === accountId);
+      if (!entry) return;
+      try {
+        const plain = await decryptWithKey(vaultCryptoKey, entry.ciphertext, entry.iv);
+        revealedPasswords[accountId] = plain;
+        renderAccountsTable();
+      } catch (err) {
+        showToast("Gagal mendekripsi password.", "error");
+      }
+    }
+
+    async function copyAccountPassword(accountId) {
+      if (!vaultCryptoKey) {
+        openVaultUnlockModal();
+        return;
+      }
+      const entry = appData.vault.find(v => v.accountId === accountId);
+      if (!entry) return;
+      try {
+        const plain = await decryptWithKey(vaultCryptoKey, entry.ciphertext, entry.iv);
+        copyText(plain, "Password disalin ke clipboard!");
+      } catch (err) {
+        showToast("Gagal mendekripsi password.", "error");
+      }
+    }
+
+    function openEditPasswordModal(accountId) {
+      if (!vaultCryptoKey) {
+        showToast("Buka kunci brankas terlebih dahulu untuk menambah/mengedit password.", "warning");
+        openVaultUnlockModal();
+        return;
+      }
+      const acc = appData.accounts.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById("passModalAccountId").value = accountId;
+      document.getElementById("passModalEmail").textContent = `Akun: ${acc.email}`;
+      document.getElementById("passModalInput").value = "";
+      document.getElementById("editPasswordModal").classList.add("open");
+    }
+
+    document.getElementById("editPasswordForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!vaultCryptoKey) return;
+      const accountId = Number(document.getElementById("passModalAccountId").value);
+      const newPass = document.getElementById("passModalInput").value;
+
+      if (!newPass) {
+        await dbDelete("vault", accountId);
+        delete revealedPasswords[accountId];
+        showToast("Password dihapus dari brankas.", "success");
+      } else {
+        const encrypted = await encryptWithKey(vaultCryptoKey, newPass);
+        await dbPut("vault", {
+          accountId,
+          ciphertext: encrypted.ciphertext,
+          iv: encrypted.iv
+        });
+        delete revealedPasswords[accountId];
+        showToast("Password berhasil dienkripsi & disimpan!", "success");
+      }
+
+      closeModal("editPasswordModal");
+      await loadAllFromDB();
+      renderAll();
+    });
+
+    async function startChangeMasterPassword() {
+      if (!vaultCryptoKey) return;
+      const newMaster = prompt("Masukkan Master Password BARU (minimal 4 karakter):");
+      if (!newMaster || newMaster.length < 4) {
+        showToast("Perubahan dibatalkan atau password terlalu pendek.", "warning");
+        return;
+      }
+      const confirmNew = prompt("Ketik ulang Master Password BARU:");
+      if (newMaster !== confirmNew) {
+        showToast("Konfirmasi tidak cocok!", "error");
+        return;
+      }
+
+      // Dekripsi semua password lama di memori lalu enkripsi ulang dengan kunci baru
+      const plainItems = [];
+      for (const item of appData.vault) {
+        const plain = await decryptWithKey(vaultCryptoKey, item.ciphertext, item.iv);
+        plainItems.push({ accountId: item.accountId, plain });
+      }
+
+      const newSaltB64 = bufToBase64(crypto.getRandomValues(new Uint8Array(16)));
+      const newKey = await deriveKeyFromMaster(newMaster, newSaltB64);
+      const newVerifier = await encryptWithKey(newKey, "FLOW_VAULT_VERIFIED_OK");
+
+      for (const p of plainItems) {
+        const enc = await encryptWithKey(newKey, p.plain);
+        await dbPut("vault", { accountId: p.accountId, ciphertext: enc.ciphertext, iv: enc.iv });
+      }
+
+      appData.settings.vaultSalt = newSaltB64;
+      appData.settings.vaultVerifier = newVerifier;
+      await dbPut("settings", appData.settings);
+
+      vaultCryptoKey = newKey;
+      revealedPasswords = {};
+      await loadAllFromDB();
+      renderAll();
+      showToast("Master Password berhasil diperbarui & seluruh brankas dienkripsi ulang!", "success");
+    }
+
+    // =========================================================================
+    // 8. RIWAYAT VIDEO TAMBAH MANUAL
+    // =========================================================================
+    document.getElementById("addVideoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const accountId = Number(document.getElementById("videoAccountSelect").value);
+      const acc = appData.accounts.find(a => a.id === accountId);
+      if (!acc) {
+        showToast("Pilih akun Gmail terlebih dahulu.", "error");
+        return;
+      }
+
+      const createdAt = parseJakartaInputToISO(document.getElementById("videoCreatedAt").value) || new Date().toISOString();
+      await dbAdd("video_history", {
+        accountId: acc.id,
+        email: acc.email,
+        createdAt,
+        projectName: document.getElementById("videoProjectName").value.trim(),
+        model: document.getElementById("videoModel").value.trim(),
+        count: Number(document.getElementById("videoCount").value) || 1,
+        creditsUsed: Number(document.getElementById("videoCreditsUsed").value) || 0,
+        notes: document.getElementById("videoNotes").value.trim()
+      });
+
+      e.target.reset();
+      await loadAllFromDB();
+      renderAll();
+      showToast("Riwayat video berhasil dicatat!", "success");
+    });
+
+    // =========================================================================
+    // 9. IMPOR & EKSPOR CSV (TANPA PASSWORD)
+    // =========================================================================
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById("csvPasteInput").value = ev.target.result;
+        previewCsvData();
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("previewCsvBtn").addEventListener("click", previewCsvData);
+
+    function previewCsvData() {
+      const raw = document.getElementById("csvPasteInput").value.trim();
+      if (!raw) {
+        showToast("Masukkan atau unggah data CSV terlebih dahulu.", "warning");
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const existingEmails = new Set(appData.accounts.map(a => a.email.toLowerCase()));
+      const seenInBatch = new Set();
+      pendingCsvRows = [];
+
+      let validCount = 0;
+      let invalidCount = 0;
+
+      lines.forEach((line, index) => {
+        const cols = line.split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+        // Lewati baris header jika baris pertama bertuliskan 'email'
+        if (index === 0 && cols[0].toLowerCase() === "email") return;
+
+        const email = (cols[0] || "").toLowerCase();
+        const code = cols[1] || "";
+        const credits = cols[2] !== undefined && cols[2] !== "" ? Number(cols[2]) : appData.settings.defaultCredits;
+        const notes = cols[3] || "";
+
+        let status = "VALID";
+        let reason = "Siap diimpor";
+
+        if (!isValidGmail(email)) {
+          status = "INVALID";
+          reason = "Format bukan @gmail.com";
+          invalidCount++;
+        } else if (existingEmails.has(email) || seenInBatch.has(email)) {
+          status = "DUPLICATE";
+          reason = "Duplikat (sudah ada)";
+          invalidCount++;
+        } else {
+          seenInBatch.add(email);
+          validCount++;
+        }
+
+        pendingCsvRows.push({ rowNum: index + 1, email, code, credits: isNaN(credits) ? 50 : credits, notes, status, reason });
+      });
+
+      document.getElementById("csvPreviewSection").style.display = "block";
+      document.getElementById("csvPreviewSummary").innerHTML = `
+        <div><strong>Hasil Validasi:</strong> ${validCount} valid siap diimpor • ${invalidCount} dilewati (duplikat/salah format).</div>
+      `;
+
+      document.getElementById("csvPreviewTableBody").innerHTML = pendingCsvRows.map(r => `
+        <tr>
+          <td>${r.rowNum}</td>
+          <td>${escapeHtml(r.email)}</td>
+          <td>${escapeHtml(r.code || "(Otomatis)")}</td>
+          <td>${r.credits}</td>
+          <td><span class="badge ${r.status === 'VALID' ? 'status-SIAP_DIGUNAKAN' : 'status-KREDIT_HABIS'}">${r.reason}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("executeCsvImportBtn").addEventListener("click", async () => {
+      const validRows = pendingCsvRows.filter(r => r.status === "VALID");
+      if (validRows.length === 0) {
+        showToast("Tidak ada baris valid untuk diimpor.", "error");
+        return;
+      }
+
+      const nowISO = new Date().toISOString();
+      let counter = appData.accounts.length + 1;
+
+      for (const row of validRows) {
+        const code = row.code || `FLW-${String(counter++).padStart(3, "0")}`;
+        const newId = await dbAdd("accounts", {
+          email: row.email,
+          code,
+          createdAt: nowISO,
+          expiresAt: null,
+          initialCredits: row.credits,
+          currentCredits: row.credits,
+          firstUsedAt: null,
+          lastUsedAt: null,
+          nextResetAt: null,
+          status: "SIAP_DIGUNAKAN",
+          isArchived: false,
+          notes: row.notes
+        });
+
+        await dbAdd("credit_history", {
+          accountId: newId,
+          email: row.email,
+          timestamp: nowISO,
+          type: "SALDO_AWAL",
+          change: row.credits,
+          balanceAfter: row.credits,
+          notes: "Impor massal CSV"
+        });
+      }
+
+      const failedCount = pendingCsvRows.length - validRows.length;
+      document.getElementById("csvPasteInput").value = "";
+      document.getElementById("csvFileInput").value = "";
+      document.getElementById("csvPreviewSection").style.display = "none";
+      pendingCsvRows = [];
+
+      await loadAllFromDB();
+      renderAll();
+      showToast(`Impor selesai! Berhasil: ${validRows.length}, Gagal/Duplikat: ${failedCount}.`, "success");
+    });
+
+    function exportCSV(type) {
+      let headers = [];
+      let rows = [];
+      let filename = `flow-export-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+
+      if (type === "accounts") {
+        // TIDAK PERNAH menyertakan password atau vault
+        headers = ["No", "Kode", "Email", "Kredit_Awal", "Kredit_Terakhir", "Status", "Reset_Berikutnya_WIB", "Terakhir_Digunakan_WIB", "Diarsipkan", "Catatan"];
+        rows = appData.accounts.map((a, i) => [
+          i + 1, a.code, a.email, a.initialCredits, a.currentCredits, STATUS_LABELS[a.status],
+          formatWIB(a.nextResetAt), formatWIB(a.lastUsedAt), a.isArchived ? "Ya" : "Tidak", a.notes || ""
+        ]);
+      } else if (type === "usage") {
+        headers = ["Waktu_WIB", "Email", "Kredit_Sebelum", "Kredit_Digunakan", "Saldo_Sesudah", "Catatan"];
+        rows = appData.usage_history.map(u => [formatWIB(u.usedAt), u.email, u.before, u.used, u.after, u.notes || ""]);
+      } else if (type === "credit") {
+        headers = ["Waktu_WIB", "Email", "Jenis", "Perubahan", "Saldo_Akhir", "Keterangan"];
+        rows = appData.credit_history.map(c => [formatWIB(c.timestamp), c.email, c.type, c.change, c.balanceAfter, c.notes || ""]);
+      } else if (type === "video") {
+        headers = ["Tanggal_WIB", "Email", "Nama_Proyek", "Model_Flow", "Jumlah_Video", "Kredit_Dipakai", "Catatan"];
+        rows = appData.video_history.map(v => [formatWIB(v.createdAt), v.email, v.projectName, v.model, v.count, v.creditsUsed, v.notes || ""]);
+      }
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+
+      downloadFile(csvContent, filename, "text/csv;charset=utf-8;");
+      showToast(`File ${filename} berhasil diunduh!`, "success");
+    }
+
+    // =========================================================================
+    // 10. BACKUP & RESTORE JSON (TERMASUK CIPHERTEXT BRANKAS)
+    // =========================================================================
+    document.getElementById("exportJsonBackupBtn").addEventListener("click", async () => {
+      const nowISO = new Date().toISOString();
+      appData.settings.lastBackupAt = nowISO;
+      await dbPut("settings", appData.settings);
+
+      const backupPayload = {
+        app: "FLOW_ACCOUNT_MANAGER",
+        version: 1,
+        exportedAt: nowISO,
+        data: {
+          accounts: appData.accounts,
+          vault: appData.vault, // Hanya ciphertext & iv, TIDAK PERNAH plaintext
+          usage_history: appData.usage_history,
+          credit_history: appData.credit_history,
+          video_history: appData.video_history,
+          settings: appData.settings
+        }
+      };
+
+      const filename = `flow-backup-${nowISO.slice(0, 10)}.json`;
+      downloadFile(JSON.stringify(backupPayload, null, 2), filename, "application/json");
+      renderAll();
+      showToast("Backup JSON berhasil diunduh! Simpan file ini di tempat aman.", "success");
+    });
+
+    document.getElementById("restoreJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.app !== "FLOW_ACCOUNT_MANAGER" || !parsed.data || !Array.isArray(parsed.data.accounts)) {
+            throw new Error("Format file tidak valid");
+          }
+          pendingRestoreData = parsed.data;
+          document.getElementById("restorePreviewBox").style.display = "block";
+          document.getElementById("restorePreviewDetails").innerHTML = `
+            <div>
+              <strong>File Backup Valid!</strong> (Dibuat: ${formatWIB(parsed.exportedAt)})<br>
+              • Akun Gmail: <strong>${parsed.data.accounts.length}</strong><br>
+              • Entri Brankas Terenkripsi: <strong>${(parsed.data.vault || []).length}</strong><br>
+              • Riwayat Penggunaan: <strong>${(parsed.data.usage_history || []).length}</strong><br>
+              • Riwayat Kredit: <strong>${(parsed.data.credit_history || []).length}</strong><br>
+              • Riwayat Video: <strong>${(parsed.data.video_history || []).length}</strong>
+            </div>
+          `;
+        } catch (err) {
+          pendingRestoreData = null;
+          document.getElementById("restorePreviewBox").style.display = "none";
+          showToast("File JSON tidak valid atau rusak!", "error");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("executeRestoreBtn").addEventListener("click", async () => {
+      if (!pendingRestoreData) return;
+      const mode = document.getElementById("restoreModeSelect").value;
+
+      if (!confirm(`KONFIRMASI RESTORE (${mode === 'REPLACE' ? 'TIMPA SEMUA DATA' : 'GABUNGKAN DATA'}):\nLanjutkan proses pemulihan data?`)) return;
+
+      if (mode === "REPLACE") {
+        await dbClear("accounts");
+        await dbClear("vault");
+        await dbClear("usage_history");
+        await dbClear("credit_history");
+        await dbClear("video_history");
+
+        for (const a of pendingRestoreData.accounts) await dbPut("accounts", a);
+        for (const v of (pendingRestoreData.vault || [])) await dbPut("vault", v);
+        for (const u of (pendingRestoreData.usage_history || [])) await dbPut("usage_history", u);
+        for (const c of (pendingRestoreData.credit_history || [])) await dbPut("credit_history", c);
+        for (const vid of (pendingRestoreData.video_history || [])) await dbPut("video_history", vid);
+        if (pendingRestoreData.settings) {
+          await dbPut("settings", pendingRestoreData.settings);
+        }
+        lockVault();
+      } else {
+        // MERGE: Tambah akun yang emailnya belum ada
+        const existingEmails = new Set(appData.accounts.map(a => a.email.toLowerCase()));
+        for (const a of pendingRestoreData.accounts) {
+          if (!existingEmails.has(a.email.toLowerCase())) {
+            const oldId = a.id;
+            const copyAcc = { ...a };
+            delete copyAcc.id;
+            const newId = await dbAdd("accounts", copyAcc);
+            const vaultItem = (pendingRestoreData.vault || []).find(v => v.accountId === oldId);
+            if (vaultItem) {
+              await dbPut("vault", { accountId: newId, ciphertext: vaultItem.ciphertext, iv: vaultItem.iv });
+            }
+          }
+        }
+      }
+
+      pendingRestoreData = null;
+      document.getElementById("restoreJsonInput").value = "";
+      document.getElementById("restorePreviewBox").style.display = "none";
+      await loadAllFromDB();
+      renderAll();
+      showToast("Data berhasil dipulihkan!", "success");
+    });
+
+    // =========================================================================
+    // 11. PENGATURAN & NAVIGASI UI
+    // =========================================================================
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      appData.settings.defaultCredits = Math.max(0, Number(document.getElementById("settingDefaultCredits").value) || 50);
+      appData.settings.backupReminderDays = Math.max(1, Number(document.getElementById("settingBackupReminderDays").value) || 7);
+      await dbPut("settings", appData.settings);
+      renderAll();
+      showToast("Pengaturan berhasil disimpan!", "success");
+    });
+
+    document.getElementById("wipeAllDataBtn").addEventListener("click", async () => {
+      if (!confirm("PERINGATAN 1/2:\nSemua akun, riwayat, dan brankas password di perangkat ini akan dihapus permanen! Lanjutkan?")) return;
+      if (!confirm("PERINGATAN 2/2 (TERAKHIR):\nApakah Anda benar-benar yakin? Tindakan ini tidak bisa dibatalkan.")) return;
+
+      await dbClear("accounts");
+      await dbClear("vault");
+      await dbClear("usage_history");
+      await dbClear("credit_history");
+      await dbClear("video_history");
+      await dbClear("settings");
+
+      vaultCryptoKey = null;
+      revealedPasswords = {};
+      appData.settings = {
+        id: "main",
+        defaultCredits: 50,
+        backupReminderDays: 7,
+        lastBackupAt: null,
+        vaultSalt: null,
+        vaultVerifier: null
+      };
+      await loadAllFromDB();
+      renderAll();
+      showToast("Seluruh database lokal berhasil dibersihkan.", "success");
+    });
+
+    function switchPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+
+      const targetPage = document.getElementById(`page-${pageId}`);
+      const targetNav = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+
+      if (targetPage) targetPage.classList.add("active");
+      if (targetNav) {
+        targetNav.classList.add("active");
+        document.getElementById("pageTitle").textContent = targetNav.textContent.replace(/^[^\s]+\s/, "");
+      }
+
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebarOverlay").classList.remove("open");
+    }
+
+    function setupUIEvents() {
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.addEventListener("click", () => switchPage(btn.dataset.page));
+      });
+
+      document.addEventListener("click", (e) => {
+        const gotoBtn = e.target.closest("[data-goto]");
+        if (gotoBtn) switchPage(gotoBtn.dataset.goto);
+      });
+
+      document.getElementById("openSidebarBtn").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.add("open");
+        document.getElementById("sidebarOverlay").classList.add("open");
+      });
+
+      document.getElementById("closeSidebarBtn").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sidebarOverlay").classList.remove("open");
+      });
+
+      document.getElementById("sidebarOverlay").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.remove("open");
+        document.getElementById("sidebarOverlay").classList.remove("open");
+      });
+
+      document.getElementById("sidebarQuickLockBtn").addEventListener("click", () => {
+        if (vaultCryptoKey) {
+          lockVault();
+          showToast("Brankas dikunci!", "success");
+        } else {
+          openVaultUnlockModal();
+        }
+      });
+
+      document.getElementById("searchAccountInput").addEventListener("input", renderAccountsTable);
+      document.getElementById("filterStatusSelect").addEventListener("change", renderAccountsTable);
+      document.getElementById("filterArchiveSelect").addEventListener("change", renderAccountsTable);
+      document.getElementById("sortAccountSelect").addEventListener("change", renderAccountsTable);
+    }
+
+    // =========================================================================
+    // 12. UTILITAS KEAMANAN & HELPER
+    // =========================================================================
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.remove("open");
+    }
+
+    function openGoogleFlow() {
+      window.open(GOOGLE_FLOW_URL, "_blank", "noopener,noreferrer");
+    }
+
+    function copyText(text, successMsg) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(successMsg, "success");
+      }).catch(() => {
+        showToast("Gagal menyalin ke clipboard.", "error");
+      });
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? "").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    // =========================================================================
+    // STARTUP APLIKASI
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await initIndexedDB();
+        await loadAllFromDB();
+        setupUIEvents();
+        renderAll();
+        startJakartaClock();
+      } catch (err) {
+        document.getElementById("dbStatusPill").textContent = "● Error IndexedDB";
+        document.getElementById("dbStatusPill").style.background = "#fee2e2";
+        document.getElementById("dbStatusPill").style.color = "#991b1b";
+        alert("Browser gagal membuka database lokal IndexedDB. Pastikan Anda tidak membuka halaman dalam mode Incognito yang memblokir penyimpanan lokal.");
+      }
+    });
+  </script>
+</body>
+</html>
